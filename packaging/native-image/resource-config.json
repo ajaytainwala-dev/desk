@@ -1,8 +1,8 @@
 {
   "resources": {
     "includes": [
-      { "pattern": "META-INF/services/*" },
-      { "pattern": "desk/**" }
+      { "pattern": "META-INF/services/.*" },
+      { "pattern": "desk/.*" }
     ]
   }
 }
