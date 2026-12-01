@@ -39,9 +39,8 @@ jobs:
       - name: Install and build
         working-directory: website
         env:
-          # Custom domain (desk.ajaytainwala.dev) is served from the site root.
-          # Use "/" — not "/desk/" — or JS/CSS 404 and the page stays blank.
-          BASE_PATH: /
+          # Relative base ("./") works both on Project Pages (/desk/) and on a custom domain (/).
+          BASE_PATH: ./
         run: |
           npm ci
           npm run build
