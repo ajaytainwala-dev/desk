@@ -28,7 +28,7 @@ const FAQ_ITEMS: { q: string; a: string }[] = [
   },
   {
     q: "Which platforms does Desk support?",
-    a: "Windows, macOS, and Linux — via a GUI installer (Windows), CLI setup scripts, portable zips, and TUI binaries on GitHub Releases.",
+    a: "Windows, macOS, and Linux — via a GUI installer (Windows), .deb and .rpm packages (Linux), CLI setup scripts, portable zips, and standalone TUI binaries on GitHub Releases.",
   },
   {
     q: "How do downloads stay up to date?",
@@ -102,10 +102,25 @@ function recommendedKind(platform: PlatformId): DownloadKind {
   return "cli-setup";
 }
 
-function installSnippet(platform: PlatformId): string {
+function installSnippet(
+  platform: PlatformId,
+  release: LatestRelease | null,
+): string {
   if (platform === "windows") {
     return `# PowerShell — CLI setup from latest release
 irm ${latestAssetUrl("desk-cli-setup-windows.ps1")} | iex`;
+  }
+  if (platform === "linux") {
+    const deb = resolveDownload(release, "linux-deb", "linux");
+    const rpm = resolveDownload(release, "linux-rpm", "linux");
+    const debLine = deb
+      ? `\n\n# Debian / Ubuntu (.deb)\ncurl -fsSLO ${deb.url} && sudo apt install ./${deb.name}`
+      : "";
+    const rpmLine = rpm
+      ? `\n\n# Fedora / RHEL (.rpm)\nsudo dnf install ${rpm.url}`
+      : "";
+    return `# curl | bash — installs Desk CLI for your architecture
+curl -fsSL ${latestAssetUrl("desk-cli-setup.sh")} | bash${debLine}${rpmLine}`;
   }
   return `# curl | bash — installs Desk CLI for your architecture
 curl -fsSL ${latestAssetUrl("desk-cli-setup.sh")} | bash`;
@@ -403,7 +418,7 @@ export default function App() {
           <div className="install-hint">
             <h3>Quick CLI setup</h3>
             <pre>
-              <code>{installSnippet(platform)}</code>
+              <code>{installSnippet(platform, release)}</code>
             </pre>
           </div>
         </section>

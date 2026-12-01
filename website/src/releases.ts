@@ -7,6 +7,8 @@ export type PlatformId = "windows" | "macos" | "linux";
 export type DownloadKind =
   | "windows-gui"
   | "windows-cli"
+  | "linux-deb"
+  | "linux-rpm"
   | "portable-zip"
   | "cli-setup"
   | "native"
@@ -57,6 +59,18 @@ export const DOWNLOAD_OPTIONS: DownloadOption[] = [
     title: "CLI setup script",
     description: "One-liner install for macOS and Linux shells.",
     platforms: ["macos", "linux"],
+  },
+  {
+    kind: "linux-deb",
+    title: "Debian / Ubuntu (.deb)",
+    description: "System package for Debian, Ubuntu, Mint, and Pop!_OS (apt / dpkg).",
+    platforms: ["linux"],
+  },
+  {
+    kind: "linux-rpm",
+    title: "Fedora / RHEL (.rpm)",
+    description: "System package for Fedora, RHEL, CentOS, and openSUSE (dnf / rpm).",
+    platforms: ["linux"],
   },
   {
     kind: "portable-zip",
@@ -115,6 +129,10 @@ export function buildDownloadsMap(
     },
     linux: {
       "cli-setup": pick(assets, [/^desk-cli-setup\.sh$/i]) ?? undefined,
+      "linux-deb":
+        pick(assets, [/^desk-.*-linux-amd64\.deb$/i, /\.deb$/i]) ?? undefined,
+      "linux-rpm":
+        pick(assets, [/^desk-.*-linux-x86_64\.rpm$/i, /\.rpm$/i]) ?? undefined,
       "portable-zip":
         pick(assets, [
           /^desk-portable-linux\.zip$/i,

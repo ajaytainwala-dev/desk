@@ -79,7 +79,7 @@ jobs:
 
           const pick = (patterns) => {
             for (const re of patterns) {
-              const hit = assets.find((a) => re.test(a.name));
+              const hit = assets.find((a) => re.test(a.name) && !a.name.endsWith(".sha256"));
               if (hit) return { name: hit.name, url: hit.url, size: hit.size };
             }
             return null;
@@ -102,6 +102,8 @@ jobs:
             },
             linux: {
               "cli-setup": pick([/^desk-cli-setup\.sh$/i]),
+              "linux-deb": pick([/^desk-.*-linux-amd64\.deb$/i, /\.deb$/i]),
+              "linux-rpm": pick([/^desk-.*-linux-x86_64\.rpm$/i, /\.rpm$/i]),
               "portable-zip": pick([/^desk-portable-linux\.zip$/i, /^desk-portable\.zip$/i]),
               native: pick([/^desk-native-linux$/i]),
               tui: pick([/^desk-tui-linux$/i]),
