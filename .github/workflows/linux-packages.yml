@@ -92,14 +92,20 @@ jobs:
       - name: Build Java modules and CLI uber JAR
         run: bash mvnw -B -q -DskipTests package
 
-      - name: Build Rust TUI editor (release)
+      - name: Install musl target
+        run: |
+          rustup target add x86_64-unknown-linux-musl
+          sudo apt-get update -y
+          sudo apt-get install -y musl-tools
+
+      - name: Build Rust TUI editor (release, static musl)
         working-directory: modules/desk-tui
-        run: cargo build --release
+        run: cargo build --release --target x86_64-unknown-linux-musl
 
       - name: Build jlink portable distribution (with TUI)
         env:
           DESK_SKIP_MVN: "1"
-          DESK_TUI_BINARY: modules/desk-tui/target/release/desk
+          DESK_TUI_BINARY: modules/desk-tui/target/x86_64-unknown-linux-musl/release/desk
         run: |
           bash packaging/jlink/build-jlink.sh dist/desk-portable
           test -x dist/desk-portable/bin/desk
@@ -120,10 +126,9 @@ jobs:
           cp -a dist/desk-portable/. dist/stage/usr/share/desk/
 
           # Create a /usr/bin/desk wrapper that calls the portable launcher.
-          cat > dist/stage/usr/bin/desk << 'WRAPPER'
-#!/bin/sh
-exec /usr/share/desk/bin/desk "$@"
-WRAPPER
+          # (printf instead of a heredoc: heredoc body lines cannot be indented
+          # inside the YAML block scalar, which previously broke this workflow.)
+          printf '%s\n' '#!/bin/sh' 'exec /usr/share/desk/bin/desk "$@"' > dist/stage/usr/bin/desk
           chmod +x dist/stage/usr/bin/desk
 
           # Make sure the portable launcher is executable.

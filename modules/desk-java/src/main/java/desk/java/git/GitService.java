@@ -25,8 +25,24 @@ public final class GitService {
   }
 
   public static boolean isRepository(Path root) {
-    return Files.isDirectory(root.resolve(".git"))
-        || run(root, List.of("rev-parse", "--is-inside-work-tree")).exitCode() == 0;
+    if (Files.isDirectory(root.resolve(".git"))) {
+      return true;
+    }
+    try {
+      return run(root, List.of("rev-parse", "--is-inside-work-tree")).exitCode() == 0;
+    } catch (JavaException e) {
+      // git not installed or failed to launch — treat as "not a repository"
+      return false;
+    }
+  }
+
+  /** Whether a usable {@code git} executable is available on this system. */
+  public static boolean isAvailable() {
+    try {
+      return run(Path.of("."), List.of("--version")).exitCode() == 0;
+    } catch (JavaException e) {
+      return false;
+    }
   }
 
   public static Result status(Path root) {

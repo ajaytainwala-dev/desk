@@ -57,14 +57,14 @@ public final class FileSystem {
       temp = Files.createTempFile(parent != null ? parent : file.getFileSystem().getPath("."),
           ".desk-write-", ".tmp");
       Files.writeString(temp, content, java.nio.charset.StandardCharsets.UTF_8);
-      // Preserve permissions of the existing target where possible.
-      if (Files.exists(file)) {
-        BasicFileAttributes attrs = Files.readAttributes(file, BasicFileAttributes.class);
-        // Best-effort: copy basic attributes; ignore failures.
+      // On Windows, replacing a read-only target fails with
+      // AccessDeniedException. Desk owns these files (config, session state),
+      // so clear a stale read-only flag before replacing.
+      if (Files.exists(file) && !Files.isWritable(file)) {
         try {
-          Files.setAttribute(temp, "dos:readonly", attrs.isRegularFile() && Files.isReadable(file));
-        } catch (UnsupportedOperationException ignored) {
-          // Not all file systems support this attribute.
+          Files.setAttribute(file, "dos:readonly", false);
+        } catch (IOException | UnsupportedOperationException | SecurityException ignored) {
+          // Best effort — the move below will report any real failure.
         }
       }
       try {

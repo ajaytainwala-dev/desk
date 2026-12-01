@@ -1,5 +1,5 @@
 use std::env;
-use std::io;
+use std::io::{self, IsTerminal};
 use std::panic;
 use std::path::PathBuf;
 
@@ -16,6 +16,16 @@ use desk_tui::input::handle_event;
 use desk_tui::ui::render_ui;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // The editor needs a real terminal on both ends. Bail out early with a
+    // clear message instead of crossterm's opaque "No such device or address"
+    // (ENXIO) error when stdin/stdout are redirected, e.g. `desk-tui </dev/null`.
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+        eprintln!(
+            "desk: interactive terminal required — run the TUI in a real terminal (stdin and stdout must be a TTY)."
+        );
+        std::process::exit(2);
+    }
+
     // Terminal setup
     enable_raw_mode()?;
     let mut stdout = io::stdout();

@@ -138,8 +138,24 @@ cat > "$BIN_DIR/desk" << 'LAUNCHER'
 #!/bin/sh
 # Desk launcher
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-RUNTIME_JAVA="$SCRIPT_DIR/../runtime/bin/java"
-APP_JAR="$SCRIPT_DIR/../lib/desk-cli.jar"
+PORTABLE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+RUNTIME_JAVA="$PORTABLE_ROOT/runtime/bin/java"
+APP_JAR="$PORTABLE_ROOT/lib/desk-cli.jar"
+
+# Expose the bundled runtime as JAVA_HOME and put its bin/ on PATH so child
+# processes (the Rust TUI, javac/java lookups) work on machines with no
+# system JDK installed.
+if [ -x "$RUNTIME_JAVA" ]; then
+  if [ -z "${JAVA_HOME:-}" ]; then
+    JAVA_HOME="$PORTABLE_ROOT/runtime"
+    export JAVA_HOME
+  fi
+  case ":$PATH:" in
+    *":$PORTABLE_ROOT/runtime/bin:"*) ;;
+    *) PATH="$PORTABLE_ROOT/runtime/bin:$PATH"; export PATH ;;
+  esac
+fi
+
 # Prefer a bundled native TUI over re-executing this shell script.
 if [ -z "${DESK_TUI:-}" ] && [ -x "$SCRIPT_DIR/desk-tui" ]; then
   DESK_TUI="$SCRIPT_DIR/desk-tui"

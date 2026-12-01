@@ -182,32 +182,63 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Static musl build: runs on any Linux regardless of glibc version
+          # (Ubuntu 20.04+, Debian 11+, Alpine, ...). Building on ubuntu-latest
+          # against glibc produced binaries that failed on older distros.
           - os: ubuntu-latest
             asset: desk-tui-linux
+            target: x86_64-unknown-linux-musl
           - os: windows-latest
             asset: desk-tui-windows.exe
+            target: ''
           - os: macos-latest
             asset: desk-tui-macos
+            target: ''
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
+      - name: Install musl target (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add ${{ matrix.target }}
+          sudo apt-get update -y
+          sudo apt-get install -y musl-tools
       - name: Cache Rust compile artifacts
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: modules/desk-tui -> target
-          shared-key: desk-tui-release-${{ matrix.os }}
+          shared-key: desk-tui-release-${{ matrix.os }}${{ matrix.target && format('-{0}', matrix.target) || '' }}
           cache-on-failure: true
       - name: Build Rust editor (release)
         working-directory: modules/desk-tui
-        run: cargo build --release
+        run: |
+          if [ -n "${{ matrix.target }}" ]; then
+            cargo build --release --target "${{ matrix.target }}"
+          else
+            cargo build --release
+          fi
+      - name: Verify static linkage (Linux musl)
+        if: runner.os == 'Linux'
+        run: |
+          BIN="modules/desk-tui/target/${{ matrix.target }}/release/desk"
+          file "$BIN"
+          if ldd "$BIN" 2>&1 | grep -q 'not a dynamic executable'; then
+            echo "OK: statically linked (no glibc dependency)"
+          else
+            echo "Error: expected a static musl binary" >&2
+            ldd "$BIN" || true
+            exit 1
+          fi
       - name: Stage stable-named asset
         shell: bash
         run: |
           mkdir -p dist/upload
-          if [ -f modules/desk-tui/target/release/desk.exe ]; then
+          if [ -n "${{ matrix.target }}" ]; then
+            cp "modules/desk-tui/target/${{ matrix.target }}/release/desk" "dist/upload/${{ matrix.asset }}"
+          elif [ -f modules/desk-tui/target/release/desk.exe ]; then
             cp modules/desk-tui/target/release/desk.exe "dist/upload/${{ matrix.asset }}"
           else
             cp modules/desk-tui/target/release/desk "dist/upload/${{ matrix.asset }}"
