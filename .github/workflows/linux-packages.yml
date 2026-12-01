@@ -168,8 +168,8 @@ jobs:
       - name: Rename packages with platform and version
         run: |
           mkdir -p dist/packages
-          cp dist/desk_*_amd64.deb dist/packages/desk-${{ steps.version.outputs.version }}-linux-amd64.deb 2>/dev/null || true
-          cp dist/desk-*.x86_64.rpm dist/packages/desk-${{ steps.version.outputs.version }}-linux-x86_64.rpm 2>/dev/null || true
+          cp desk_*_amd64.deb dist/packages/desk-${{ steps.version.outputs.version }}-linux-amd64.deb
+          cp desk-*.x86_64.rpm dist/packages/desk-${{ steps.version.outputs.version }}-linux-x86_64.rpm
           ls -lh dist/packages/
 
       - name: Upload .deb and .rpm artifacts
